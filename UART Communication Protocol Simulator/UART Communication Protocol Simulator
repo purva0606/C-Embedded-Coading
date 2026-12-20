@@ -30,7 +30,7 @@ UART_Frame create_frame(unsigned char device_id,
 
     return frame;
 }
-* Display transmitted frame */
+/* Display transmitted frame */
 void transmit_frame(UART_Frame frame)
 {
 
