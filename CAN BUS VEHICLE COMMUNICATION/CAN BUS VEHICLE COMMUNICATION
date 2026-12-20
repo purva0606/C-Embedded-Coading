@@ -1,0 +1,22 @@
+#include <stdio.h>
+
+struct CAN_Message {
+    int id;
+    char data[50];
+};
+
+int main() {
+
+    struct CAN_Message msg;
+
+    int choice;
+
+    printf(" CAN BUS VEHICLE COMMUNICATION ");
+
+    printf("\nSelect Vehicle Sensor:\n");
+    printf("1. Engine Sensor\n");
+    printf("2. Speed Sensor\n");
+    printf("3. Fuel Sensor\n");
+
+    printf("\nEnter your choice: ");
+    scanf("%d", &choice);
