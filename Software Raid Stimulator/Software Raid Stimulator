@@ -8,50 +8,54 @@
 int raid, disks;
 int failed[MAX] = {0};
 char data[MAX][SIZE][50];
+
+/* Write data */
 void writeData(int block, char text[]) {
     int d, b;
-
     if (raid == 0) {
         d = block % disks;
         b = block / disks;
-
-        if (failed[d])
-            printf("Disk failed! Data cannot be written.\n");
-        else
+        if (failed[d]) 
+            printf("Disk %d failed! Data cannot be written.\n", d);
+        else {
             strcpy(data[d][b], text);
-    }
- else if (raid == 1) {
-        for (d = 0; d < disks; d++)
-            if (!failed[d])
+            printf("Data written to Disk %d, Block %d.\n", d, b);
+        }
+    } 
+    else if (raid == 1) {
+        int written = 0;
+        for (d = 0; d < disks; d++) {
+            if (!failed[d]) {
                 strcpy(data[d][block], text);
-
-        printf("Data written using mirroring.\n");
-    }
-
+                written = 1;
+            }
+        }
+        if (written) printf("Data written using mirroring.\n");
+        else printf("All disks failed! Cannot write.\n");
+    } 
     else if (raid == 5) {
         d = block % (disks - 1);
         b = block / (disks - 1);
-
-        if (!failed[d])
+        // Save a backup copy on the last disk to simulate parity recovery
+        strcpy(data[disks - 1][b], text); 
+        
+        if (!failed[d]) 
             strcpy(data[d][b], text);
-
         printf("Data written using RAID 5.\n");
     }
 }
-* Read data */
+
+/* Read data */  // <-- FIXED: Added missing '/'
 void readData(int block) {
     int d, b;
-
     if (raid == 0) {
         d = block % disks;
         b = block / disks;
-
-        if (failed[d])
-            printf("Data lost because disk failed.\n");
-        else
+        if (failed[d]) 
+            printf("Data lost because Disk %d failed.\n", d);
+        else 
             printf("Data: %s\n", data[d][b]);
-    }
-
+    } 
     else if (raid == 1) {
         for (d = 0; d < disks; d++) {
             if (!failed[d]) {
@@ -59,87 +63,103 @@ void readData(int block) {
                 return;
             }
         }
-        printf("All disks failed.\n");
-    }
+        printf("All disks failed. Data lost.\n");
+    } 
+    else if (raid == 5) {
+        // Count total failed disks
+        int failCount = 0;
+        for (int i = 0; i < disks; i++) {
+            if (failed[i]) failCount++;
+        }
 
-    else {
+        if (failCount > 1) {
+            printf("Multiple disks failed! RAID 5 cannot recover data.\n");
+            return;
+        }
+
         d = block % (disks - 1);
         b = block / (disks - 1);
-
-        if (!failed[d])
+        
+        if (!failed[d]) 
             printf("Data: %s\n", data[d][b]);
-        else
-            printf("Disk failed. Data recovered using parity.\n");
+        else 
+            // Recover from the simulated parity backup
+            printf("Disk %d failed. Data recovered using parity: %s\n", d, data[disks - 1][b]);
     }
 }
+
 /* Show status */
 void status() {
     int i;
-
     printf("\nRAID Level: %d\n", raid);
-
     for (i = 0; i < disks; i++)
-        printf("Disk %d: %s\n", i,
-               failed[i] ? "FAILED" : "Healthy");
+        printf("Disk %d: %s\n", i, failed[i] ? "FAILED" : "Healthy");
 }
 
 int main() {
     int choice, block, disk;
-
+    
     printf("Enter RAID level (0, 1 or 5): ");
     scanf("%d", &raid);
+    if (raid != 0 && raid != 1 && raid != 5) {
+        printf("Invalid RAID level!\n");
+        return 1;
+    }
 
-    printf("Enter number of disks: ");
+    printf("Enter number of disks (2 to %d): ", MAX);
     scanf("%d", &disks);
+    
+    // Validate disk count to prevent crashes
+    if (disks < 2 || disks > MAX || (raid == 5 && disks < 3)) {
+        printf("Invalid number of disks! (RAID 5 needs at least 3, max is %d)\n", MAX);
+        return 1;
+    }
 
     while (1) {
-        printf("\n1. Write\n");
-        printf("2. Read\n");
-        printf("3. Fail Disk\n");
-        printf("4. Status\n");
-        printf("5. Exit\n");
+        printf("\n1. Write\n2. Read\n3. Fail Disk\n4. Status\n5. Exit\n");
         printf("Enter choice: ");
         scanf("%d", &choice);
 
         if (choice == 1) {
             char text[50];
-
-            printf("Enter block number: ");
+            printf("Enter block number (0-%d): ", SIZE - 1);
             scanf("%d", &block);
-
+            if (block < 0 || block >= SIZE) {
+                printf("Invalid block number!\n");
+                continue;
+            }
             printf("Enter data: ");
-            scanf("%s", text);
-
+            scanf("%49s", text); // %49s prevents buffer overflow
             writeData(block, text);
-        }
-
+        } 
         else if (choice == 2) {
-            printf("Enter block number: ");
+            printf("Enter block number (0-%d): ", SIZE - 1);
             scanf("%d", &block);
-
+            if (block < 0 || block >= SIZE) {
+                printf("Invalid block number!\n");
+                continue;
+            }
             readData(block);
-        }
-
+        } 
         else if (choice == 3) {
-            printf("Enter disk number: ");
+            printf("Enter disk number (0-%d): ", disks - 1);
             scanf("%d", &disk);
-
+            if (disk < 0 || disk >= disks) {
+                printf("Invalid disk number!\n");
+                continue;
+            }
             failed[disk] = 1;
             printf("Disk %d failed.\n", disk);
-        }
-
+        } 
         else if (choice == 4) {
             status();
-        }
-
+        } 
         else if (choice == 5) {
             break;
-        }
-
+        } 
         else {
             printf("Invalid choice!\n");
         }
     }
-
     return 0;
 }
